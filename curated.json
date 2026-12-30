@@ -1,8 +1,8 @@
 [
   {
-    "title": "대서양 순환 약화 전망에 수치 계산은 얼마나 영향을 줬을까",
+    "title": "대서양 해류가 약해진다는 예측, 수치 오차는 얼마나 작용했나",
     "original": "Projected AMOC weakening linked to numerical rather than physical mixing",
-    "summary": "두 해양 모델 FESOM과 MITgcm에서 연구진은 21세기 대서양 자오면 역전 순환(AMOC) 약화 예측량의 60~80%가 계산 과정에서 생기는 인위적 혼합의 감소와 연관됨을 확인했다.",
+    "summary": "바다를 격자로 나눠 계산하면 실제보다 물이 더 섞일 수 있다. 두 해양 모델이 예측한 21세기 대서양 순환(AMOC) 약화 폭의 60~80%는 이 인위적 혼합이 줄어든 것과 관련이 있었다.",
     "source": "Nature",
     "date": "2026-12-16",
     "url": "https://doi.org/10.1038/s41586-026-11446-y",
@@ -10,6 +10,42 @@
     "method": "Ocean modeling",
     "kind": "research",
     "featured": true
+  },
+  {
+    "title": "강수 예측이 정확해져도 홍수 규모는 왜 과대평가할까?",
+    "original": "Blending storm motion and deep learning to improve short-term rain forecasts for flood-prone basins",
+    "summary": "비구름의 이동을 추적하는 방법과 U-Net 계열 모델 두 개를 결합하자 162번의 비교 중 140번에서 강수 예측 점수가 높아졌다. 하지만 소양강 유역의 세 사례에서 최대 유량은 모두 실제보다 높게 나왔다.",
+    "source": "Phys.org",
+    "date": "2026-12-28",
+    "url": "https://phys.org/news/2026-12-blending-storm-motion-deep-short.html",
+    "topic": "weather",
+    "method": "Precipitation nowcasting",
+    "kind": "news",
+    "featured": true
+  },
+  {
+    "title": "연구자가 방향을 잡고 AI가 설계한 모델, 우주론 대회 한 부문 우승",
+    "original": "AI agents helped researchers beat human competitors in top cosmology contest",
+    "summary": "중력 때문에 왜곡된 은하 영상에서 우주의 성질을 추정하는 대회에서 AI가 설계한 모델이 세 부문 중 하나에서 1위를 차지했다. 설계 과정에 연구자의 개입이 필요했고 종합 최고점은 사람이 만든 모델이 받았다.",
+    "source": "Space.com",
+    "date": "2026-12-28",
+    "url": "https://www.space.com/technology/ai-agents-helped-researchers-beat-human-competitors-in-top-cosmology-contest",
+    "topic": "space",
+    "method": "Weak lensing inference",
+    "kind": "news",
+    "featured": true
+  },
+  {
+    "title": "초신성 계산에 필요한 상태방정식, 신경망으로 메모리 사용량 1,500분의 1로",
+    "original": "Neural surrogates for tabulated nuclear equations of state in core-collapse supernova simulations",
+    "summary": "연구진은 열역학적 물리량을 담은 표를 약 1만 개의 매개변수로 근사하고 1차원 항성 붕괴 계산에서 안정성을 확인했다. 표를 가장 정확하게 근사한 모델이 유체의 움직임까지 가장 잘 재현하지는 않았다.",
+    "source": "PASJ",
+    "date": "2026-12-28",
+    "url": "https://doi.org/10.1093/pasj/psag175",
+    "topic": "space",
+    "method": "Neural surrogate",
+    "kind": "research",
+    "featured": false
   },
   {
     "title": "펄서 신호에서 중력파 배경을 찾는 계산이 10배 빨라졌다",

@@ -63,6 +63,15 @@ class FeedTest(unittest.TestCase):
         }.items():
             self.assertEqual(matches(title)[0]["topic"], topic)
 
+    def test_no_department_or_ai_footprint_false_positives(self):
+        def items(title, body):
+            return c.select("MIT News", [(title, body, DOI, "2026-12-25", "")], TODAY)
+        self.assertFalse(items("New machine learning system", "Department of Aeronautics and Astronautics"))
+        self.assertFalse(items("Data centers change air quality", "Machine learning uses energy. " + "Astronomy"))
+        self.assertFalse(items("Learning the language of machine learning", "A complex system"))
+        self.assertTrue(items("Neural networks for rain forecasts", "")[0]["featured"])
+        self.assertTrue(items("New algorithms for chemistry", "A molecular dynamics simulation"))
+
     def test_urls(self):
         self.assertFalse(c.canonical("https://nature.com.example.com/news"))
         self.assertFalse(c.canonical("javascript:alert(1)"))

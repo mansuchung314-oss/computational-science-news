@@ -74,8 +74,25 @@ METHODS = {
 EXCLUDE = re.compile(
     r"\b(?:correction|corrigendum|retraction|retracted|erratum|obituary|clinical|patients?|"
     r"tumou?rs?|cancer|genom\w*|therapeutic\w*|drug discovery|pathogen\w*|vaccines?|"
+    r"cardiomyopath\w*|myosin|flagellar motor|mutation\w*|metabolite annotation|"
     r"protein\w*|antibod\w*|dna|rna|disease\w*|covid|viral|viruses?)\b", re.I)
-ALLOWED = ("nature.com", "science.org", "pnas.org", "aps.org", "news.mit.edu", "phys.org", "doi.org", "mpg.de")
+ALLOWED = ("nature.com", "science.org", "pnas.org", "aps.org", "news.mit.edu",
+           "phys.org", "doi.org", "mpg.de", "space.com")
+# Use the headline or standfirst rather than the department in an author's bio.
+AFFILIATION = re.compile(
+    r"\b(?:department|school|institute|laboratory|professor|division|student|center) "
+    r"(?:at|of|for|in) (?:the )?(?:mechanical engineering|aeronautics(?: and astronautics)?|"
+    r"chemistry|physics|astronomy|aerospace engineering|chemical engineering)\b", re.I)
+AI_IMPACT = re.compile(
+    r"\b(?:data cent(?:er|re)s?|critical minerals?|emission futures|language of machine learning|"
+    r"LLMs?|large language models?|renewable energy)\b", re.I)
+HEADLINE_CONTEXT = {
+    "chemistry": r"hydrogen production|free.energy surface|electrolys\w*|electrocatal\w*",
+    "space": r"binary stars?|weak lensing|magnetars?|star pairs?|gravitational.wave\w*",
+    "weather": r"rain forecasts?|cloud microphysics|atmospheric prediction|rainstorms?",
+    "fluids": r"flow simulation|flow control|ocean eddies|aerodynamic drag",
+    "climate": r"carbon emissions?|droughts?|deglaciation|global temperatures?",
+}
 
 
 def match(patterns, title, body):
@@ -159,8 +176,17 @@ def select(name, rows, today):
         valid = True
         if not 0 <= (today - day).days <= 45 or EXCLUDE.search(title):
             continue
-        body = plain(body)[:4000]
-        topic = match(TOPICS, title, body)
+        body = AFFILIATION.sub("", plain(body)[:1800])
+        topic = match(TOPICS, title, "") or match(HEADLINE_CONTEXT, title, "")
+        if not topic:
+            # Institute press releases often include unrelated disciplines in the
+            # author list, funding statement or a description of the lab.
+            intro = body[:420] if name in NEWS else body[:850]
+            topic = match(TOPICS, "", intro)
+            if name == "MIT News" and not match(METHODS, title, intro):
+                continue
+        if AI_IMPACT.search(title) and not match(TOPICS, title, ""):
+            continue
         method = match(METHODS, title, body)
         if not (topic and method):
             continue
@@ -169,8 +195,10 @@ def select(name, rows, today):
             kind = "news"
         if re.search("comment|opinion|editorial|perspective", category, re.I):
             kind = "opinion"
-        featured = kind != "research" or name in ("Nature", "Science", "Physical Review Letters")
-        items.append(dict(title=title, original=title, summary="", source=name, date=day.isoformat(),
+        featured = (name in ("Nature", "Science", "Physical Review Letters", "Science · News", "APS Physics")
+                    or (kind != "research" and bool(match(METHODS, title, ""))
+                        and bool(match(TOPICS, title, "") or match(HEADLINE_CONTEXT, title, ""))))
+        items.append(dict(title=title, original=title, summary="", source=name, date=day.isoformat(), rules=2,
                           url=url, topic=topic, method=method, kind=kind, featured=featured, curated=False))
     if not valid:
         raise ValueError("No usable records")
@@ -230,8 +258,13 @@ def collect(today):
 def build(curated, previous, found, now):
     seen_urls, seen_titles, items = set(), set(), []
     recent = [entry for name in FEEDS for entry in found.get(name, [])]
-    recent.extend(entry for entry in previous.get("items", [])
-                  if isinstance(entry, dict) and not entry.get("curated"))
+    # Reclassify records from superseded rules when their source is reachable.
+    for entry in previous.get("items", []):
+        if not isinstance(entry, dict) or entry.get("curated"):
+            continue
+        if entry.get("rules") != 2 and entry.get("source") in found:
+            continue
+        recent.append(entry)
     recent.sort(key=lambda entry: str(entry.get("date", "")), reverse=True)
     for entry in [dict(row, curated=True) for row in curated] + recent:
         try:

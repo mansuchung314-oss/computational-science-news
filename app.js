@@ -16,7 +16,10 @@ const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" st
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
 const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stamp = d => `<time datetime="${esc(d)}">${esc(d.replaceAll('-', '. '))}</time>`;
-const shortDate = raw => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul', month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(raw)).replace('-', '.');
+function shortDate(raw) {
+  const kst = new Date(Date.parse(raw)+9*3600000).toISOString();
+  return kst.slice(5,10).replace('-','.')+' '+kst.slice(11,16);
+}
 function read(key, def) {try {return JSON.parse(localStorage.getItem('csn:'+key)) ?? def;} catch {return def;}}
 function write(key, val) {try {localStorage.setItem('csn:'+key,JSON.stringify(val));return true;} catch{return false;}}
 const saved = new Map(read('saved',[]).filter(r=>r && /^https:\/\//.test(r.url) && Object.hasOwn(kinds,r.kind) && Object.hasOwn(topics,r.topic)).map(r=>[r.url,r]));
@@ -27,6 +30,7 @@ function toast(text) {
   clearTimeout(timer); timer=setTimeout(()=>$('toast').hidden=true,3500);
 }
 const credits = {
+  supernova:['초신성 폭발 상상도','NASA Goddard Space Flight Center · ESA/Hubble/L. Calçada','https://svs.gsfc.nasa.gov/11447/'],
   atlantic:['멕시코만류와 소용돌이','NASA Goddard SVS · ECCO, Greg Shirah / Aeon','https://aeon.co/videos/a-stunning-visualisation-explores-the-intricate-circulatory-system-of-our-oceans'],
   climate:['대서양 표층 해류','NASA Goddard SVS · Perpetual Ocean','https://svs.gsfc.nasa.gov/3827/'],
   weather:['허리케인 이사벨','NASA · International Space Station','https://commons.wikimedia.org/wiki/File:Hurricane_Isabel_from_ISS.jpg'],
@@ -60,6 +64,8 @@ function drawAttractor(canvas){
 }
 function photo(r, index=0) {
   const t=r.original.toLowerCase();
+  if(t.includes('supernova'))return 'supernova';
+  if(t.includes('cosmology'))return 'space';
   if(r.url.includes('s41586-026-11446-y'))return 'atlantic';
   if(/glacier|ice sheet|sea ice|snow/.test(t))return 'ice';
   if(/drone|uav|quadcopter/.test(t))return 'drone';
@@ -227,7 +233,7 @@ function health(data){
   $('lastCheck').textContent=(last?shortDate(last)+' KST 기준, '+sources.length+'개 출처 중 '+count+'개에 연결했습니다. ':'선별 기사를 표시하고 있습니다. ')+
     '15분 간격으로 확인을 시도합니다. 숫자는 이번 수집에서 조건에 맞은 글 수입니다. 연결에 실패하면 이전에 확인한 글을 유지합니다.';
   $('health').innerHTML=sources.map(s=>`<div class="healthrow">${esc(s.name)}<small class="${s.ok?'':'fail'}">${s.ok?s.count+'건':'연결 실패'}</small></div>`).join('');
-  $('criteria').textContent='주요 소식에는 직접 선별한 연구와 자동 분류한 뉴스·논평, Nature·Science 논문, Physical Review Letters 편집진 추천 논문이 포함됩니다. 중요도는 매체와 글의 유형을 기준으로 추정합니다.';
+  $('criteria').textContent='주요 소식은 직접 고른 글과 Nature, Science, APS Physics, Physical Review Letters 편집진 추천 목록에서 조건에 맞는 글을 포함합니다. 그 외 뉴스·논평은 제목에 분야와 계산 방법이 모두 드러나는 글을 우선합니다. 학계의 실제 반응을 측정한 순위는 아닙니다.';
 }
 async function update() {
   if(loading)return;loading=true;
@@ -242,9 +248,10 @@ async function update() {
     archive=items;
     const manual=archive.filter(r=>r.featured&&r.curated);
     const recent=archive.filter(r=>r.featured&&!r.curated).sort((a,b)=>b.date.localeCompare(a.date));
-    const lead=manual[0];
-    const freshLead=lead&&Date.now()-Date.parse(lead.date)<30*86400000;
-    slides=(freshLead?[lead,...recent.slice(0,2),...manual.slice(1)]:[...recent.slice(0,3),...manual]).slice(0,4);
+    const lastEditorial=manual.reduce((d,r)=>r.date>d?r.date:d,'');
+    const breaking=recent.filter(r=>r.date>lastEditorial);
+    const leadPool=breaking.length?[...breaking.slice(0,3),...manual,...recent]:[...manual,...recent];
+    slides=[...new Set(leadPool)].slice(0,4);
     page=Math.max(0,slides.findIndex(x=>x.url===selected));
     showLead();sourceOptions();refresh(false);announce(items);
   }catch{
