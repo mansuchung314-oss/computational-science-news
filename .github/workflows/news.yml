@@ -1,0 +1,59 @@
+name: Science news
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: science-news
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      SITE_URL: https://mansuchung314-oss.github.io/computational-science-news/
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check collection, filters and feeds
+        run: |
+          python3 -m unittest -v
+          node --check app.js
+      - name: Read published archive
+        run: |
+          code=$(curl -sSL --retry 2 --max-time 15 -o previous.json -w '%{http_code}' "${SITE_URL}board.json?t=${GITHUB_RUN_ID}")
+          if [[ "$code" == 404 ]]; then
+            echo '{"items":[]}' > previous.json
+          elif [[ "$code" != 200 ]]; then
+            echo "Could not read previous archive ($code)"; exit 1
+          else
+            python3 -c "import json; assert json.load(open('previous.json'))['items']"
+          fi
+      - name: Check journal feeds and build the newsroom
+        run: |
+          python3 -u collect.py
+          python3 build.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+  deploy:
+    needs: collect
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
