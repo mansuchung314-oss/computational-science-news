@@ -192,6 +192,9 @@ select{width:110px;height:36px;padding-left:10px;background-position:right 8px c
 footer .wrap>div{gap:15px;flex-wrap:wrap}
 }
 @media(max-width:590px){
+nav{display:grid;grid-template-columns:repeat(4,1fr);column-gap:6px;row-gap:0;padding:3px 3.5%}
+nav button{font-size:14px;height:37px}
+nav button[aria-pressed=true]:after,nav button:hover:after{width:60%;height:2px;margin:auto;bottom:1px}
 #stories{grid-template-columns:1fr;gap:26px}
 .tools{gap:13px}
 .brand{font-size:20px}

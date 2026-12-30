@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import xml.etree.ElementTree as ET
+import zlib
 from datetime import date, datetime, time, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -102,6 +103,15 @@ def main():
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Invalid asset: {path}")
         shutil.copyfile(path, out / path.name)
+    # GitHub Pages caches static resources independently of the page. Change
+    # the reference when a file changes, but keep it stable on feed refreshes.
+    index = out / "index.html"
+    if index.is_file():
+        markup = index.read_text(encoding="utf-8")
+        for name in ("app.js", "style.css", "mark.svg"):
+            fingerprint = zlib.crc32((out / name).read_bytes())
+            markup = markup.replace(f'"{name}"', f'"{name}?v={fingerprint:08x}"')
+        index.write_text(markup, encoding="utf-8")
     for name, raw in feeds.items():
         (out / name).write_bytes(raw)
     print(f"Built {len(static)} static files and {len(feeds)} feeds in {out}")
